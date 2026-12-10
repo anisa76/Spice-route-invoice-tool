@@ -12,3 +12,7 @@ This tool extracts fields from sample invoices into JSON.
 - Valid JSON outputs: 20 / 20
 
 All invoices are SAMPLE DATA, not real supplier data.
+## How to run extraction script
+1. First run: python Invoices.py
+2. Then run: python extract.py
+3. Output will be saved in extracted_fields.json
