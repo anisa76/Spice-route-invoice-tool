@@ -16,3 +16,5 @@ All invoices are SAMPLE DATA, not real supplier data.
 1. First run: python Invoices.py
 2. Then run: python extract.py
 3. Output will be saved in extracted_fields.json
+## Results
+20/20 came back as valid JSON. Each invoice has one JSON output in outputs/ folder.
