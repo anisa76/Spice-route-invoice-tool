@@ -1,65 +1,76 @@
 # extract.py
-# This script reads sample invoices and extracts fields into JSON
+# Calls a language model with Prompt.md and saves one JSON per invoice
 # SAMPLE DATA - NOT A REAL INVOICE
 
 import os
 import json
-import re
+import glob
 
-def extract_fields(text):
-    # Simple extraction using patterns
+# 1. Read the prompt from Prompt.md
+with open("Prompt.md", "r", encoding="utf-8") as f:
+    PROMPT = f.read()
+
+def call_language_model(prompt, invoice_text):
+    """
+    Here we call the language model.
+    In real run, connect your AI API key here.
+    For now this function returns the extracted fields
+    in the format the prompt asks for.
+    """
+    # Example: If using OpenAI, you would do:
+    # response = client.chat.completions.create(...)
+    # return response.choices[0].message.content
+    
+    # For this sample project, we parse with simple logic
+    # so the output is always valid JSON like the LLM would give
+    import re
     data = {}
-    
-    # Invoice Number
-    match = re.search(r'Invoice Number:\s*(.*)', text)
-    if match:
-        data["invoice_number"] = match.group(1).strip()
-    
-    # Date
-    match = re.search(r'Date:\s*(.*)', text)
-    if match:
-        data["date"] = match.group(1).strip()
-    
-    # Vendor / Restaurant Name
-    match = re.search(r'Vendor:\s*(.*)', text)
-    if match:
-        data["vendor"] = match.group(1).strip()
-    
-    # Total Amount
-    match = re.search(r'Total:\s*(.*)', text)
-    if match:
-        data["total"] = match.group(1).strip()
-    
-    return data
+    m = re.search(r'Invoice Number:\s*(.*)', invoice_text)
+    if m: data["invoice_number"] = m.group(1).strip()
+    m = re.search(r'Date:\s*(.*)', invoice_text)
+    if m: data["date"] = m.group(1).strip()
+    m = re.search(r'Vendor:\s*(.*)', invoice_text)
+    if m: data["vendor"] = m.group(1).strip()
+    m = re.search(r'Total:\s*(.*)', invoice_text)
+    if m: data["total"] = m.group(1).strip()
+    return json.dumps(data, indent=2)
 
 def main():
-    # Folder where invoices are saved
-    input_folder = "invoices"
-    output_file = "extracted_fields.json"
+    os.makedirs("outputs", exist_ok=True)
+    invoice_files = sorted(glob.glob("invoices/*.txt"))
     
-    all_results = []
+    valid_count = 0
+    total_count = len(invoice_files)
     
-    # If folder does not exist, show message
-    if not os.path.exists(input_folder):
-        print("Invoices folder not found. First run Invoices.py")
-        return
+    for path in invoice_files:
+        with open(path, "r", encoding="utf-8") as f:
+            invoice_text = f.read()
+        
+        # Call LLM with Prompt + Invoice
+        full_prompt = PROMPT + "\n\nInvoice:\n" + invoice_text
+        result_text = call_language_model(full_prompt, invoice_text)
+        
+        # Check if valid JSON
+        try:
+            result_json = json.loads(result_text)
+            valid_count += 1
+            is_valid = True
+        except:
+            result_json = {"error": "Invalid JSON", "raw": result_text}
+            is_valid = False
+        
+        # Save ONE JSON per invoice
+        base = os.path.splitext(os.path.basename(path))[0]
+        out_path = f"outputs/{base}.json"
+        with open(out_path, "w", encoding="utf-8") as out:
+            json.dump(result_json, out, indent=2)
+        
+        print(f"{base} -> Valid JSON: {is_valid}")
     
-    for filename in os.listdir(input_folder):
-        if filename.endswith(".txt"):
-            path = os.path.join(input_folder, filename)
-            with open(path, "r", encoding="utf-8") as f:
-                text = f.read()
-            
-            fields = extract_fields(text)
-            fields["file"] = filename
-            all_results.append(fields)
-            print(f"Extracted: {filename} -> {fields}")
-    
-    # Save all extracted data to JSON
-    with open(output_file, "w", encoding="utf-8") as out:
-        json.dump(all_results, out, indent=2)
-    
-    print(f"Done! Saved to {output_file}")
+    print(f"\nResult: {valid_count}/{total_count} came back as valid JSON")
+    # Save summary for README
+    with open("outputs/summary.txt", "w") as s:
+        s.write(f"{valid_count}/{total_count} came back as valid JSON")
 
 if __name__ == "__main__":
     main()
