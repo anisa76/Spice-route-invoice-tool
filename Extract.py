@@ -37,8 +37,7 @@ def call_language_model(prompt, invoice_text):
 
 def main():
     os.makedirs("outputs", exist_ok=True)
-    invoice_files = sorted(glob.glob("simple_data /*.txt"))
-    
+    invoice_files = sorted(glob.glob"sample_data/*.txt"))
     valid_count = 0
     total_count = len(invoice_files)
     
